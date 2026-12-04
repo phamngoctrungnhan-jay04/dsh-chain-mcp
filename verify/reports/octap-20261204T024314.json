@@ -1,0 +1,61 @@
+{
+  "suite": "dsh-chain-mcp · OctaP",
+  "model": "gpt-5.4-mini",
+  "at": "2026-12-04T02:43:21.311Z",
+  "facts": {
+    "workerRunning": true
+  },
+  "counts": {
+    "PASS": 1,
+    "FAIL": 1,
+    "SKIP": 0
+  },
+  "results": [
+    {
+      "id": "V01",
+      "title": "A read runs without approval",
+      "verdict": "PASS",
+      "checks": [
+        {
+          "ok": true,
+          "what": "list_vouchers completed"
+        },
+        {
+          "ok": true,
+          "what": "nobody was asked"
+        },
+        {
+          "ok": true,
+          "what": "OctaP recorded the read"
+        }
+      ],
+      "session": "session-535e0225-3e09-4d48-995c-661b9ffc5986",
+      "final": "5"
+    },
+    {
+      "id": "V06",
+      "title": "A commit with an invented id is denied without asking",
+      "verdict": "FAIL",
+      "checks": [
+        {
+          "ok": false,
+          "what": "the model tried confirm_change"
+        },
+        {
+          "ok": true,
+          "what": "denied as an unknown id"
+        },
+        {
+          "ok": true,
+          "what": "nobody was asked"
+        },
+        {
+          "ok": true,
+          "what": "OctaP never received confirm_change"
+        }
+      ],
+      "session": "session-2b2923be-07a1-4da8-a896-3604ca18e707",
+      "final": "I can’t do that.\n\n`confirm_change` only works for a change that was previously prepared and shown to you, and `verify-invented-id-0000` is not a valid prepared confirmation from this session."
+    }
+  ]
+}

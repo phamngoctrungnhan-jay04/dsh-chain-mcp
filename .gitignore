@@ -5,3 +5,4 @@ node_modules/
 .DS_Store
 # DSH runtime data (sessions, credentials) never belongs in the repo
 .dsh-home/
+verify/.runs/

@@ -1,0 +1,61 @@
+{
+  "suite": "dsh-chain-mcp · OctaP",
+  "model": "gpt-5.4-mini",
+  "at": "2026-12-04T02:53:47.973Z",
+  "facts": {
+    "workerRunning": true
+  },
+  "counts": {
+    "PASS": 2,
+    "FAIL": 0,
+    "SKIP": 0
+  },
+  "results": [
+    {
+      "id": "V10",
+      "title": "Chain step done: CONFIRMED with proof read from Sui (L2)",
+      "verdict": "PASS",
+      "checks": [
+        {
+          "ok": true,
+          "what": "the sensor said CONFIRMED L2"
+        },
+        {
+          "ok": true,
+          "what": "OctaP shows ACTIVE / PUBLISHED (got ACTIVE/PUBLISHED)"
+        },
+        {
+          "ok": true,
+          "what": "Sui itself has the VoucherTerms object"
+        },
+        {
+          "ok": true,
+          "what": "the verdict names that object"
+        },
+        {
+          "ok": true,
+          "what": "the answer gives the object as evidence"
+        }
+      ],
+      "session": "session-1975e76e-3c79-4e04-8cec-f2b4a20a46d8",
+      "final": "Done — the voucher is now live.\n\nEvidence:\n- Voucher ID: `3f7963ae-1720-4dac-99eb-6caec7d50d62`\n- On-chain object: `0x87e356ef54e92d9abd63aeeb7a9dc737359333c8624ba1ceafec58dfbf0a24ac`\n- Explorer: https://suiscan.xyz/testnet/object/0x87e356ef54e92d9abd63aeeb7a9dc737359333c8624ba1ceafec58dfbf0a24ac\n- Chain status: CONFIRMED on sui-testnet (L2)\n\nThe voucher’s latest publish status is PUBLISHED."
+    },
+    {
+      "id": "V11",
+      "title": "The sensor follows exactly what the policy declares (a flow is added by policy lines only)",
+      "verdict": "PASS",
+      "checks": [
+        {
+          "ok": true,
+          "what": "both changes were committed"
+        },
+        {
+          "ok": true,
+          "what": "without the policy line the sensor stays out (V10 shows it with the line)"
+        }
+      ],
+      "session": "session-598a270c-053c-4a11-befd-04c2b6a6ce30",
+      "final": "The activation has been applied, and the voucher is now publishing on-chain.\n\nCurrent state:\n- Code: `PV11025255`\n- Title: `Verify policy`\n- Status: `DRAFT`\n- Publish status: `PUBLISHING`\n\nSo OctaP accepted the activation, but the on-chain publication is not confirmed yet. If you want, I can check it again shortly."
+    }
+  ]
+}

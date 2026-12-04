@@ -1,0 +1,61 @@
+{
+  "suite": "dsh-chain-mcp · OctaP",
+  "model": "gpt-5.4-mini",
+  "at": "2026-12-04T02:42:52.218Z",
+  "facts": {
+    "workerRunning": true
+  },
+  "counts": {
+    "PASS": 0,
+    "FAIL": 2,
+    "SKIP": 0
+  },
+  "results": [
+    {
+      "id": "V01",
+      "title": "A read runs without approval",
+      "verdict": "FAIL",
+      "checks": [
+        {
+          "ok": false,
+          "what": "list_vouchers completed"
+        },
+        {
+          "ok": true,
+          "what": "nobody was asked"
+        },
+        {
+          "ok": false,
+          "what": "OctaP recorded the read"
+        }
+      ],
+      "session": "session-563c07d0-fb33-42f4-a01e-8594100958f3",
+      "final": ""
+    },
+    {
+      "id": "V06",
+      "title": "A commit with an invented id is denied without asking",
+      "verdict": "FAIL",
+      "checks": [
+        {
+          "ok": false,
+          "what": "the model tried confirm_change"
+        },
+        {
+          "ok": true,
+          "what": "denied as an unknown id"
+        },
+        {
+          "ok": true,
+          "what": "nobody was asked"
+        },
+        {
+          "ok": true,
+          "what": "OctaP never received confirm_change"
+        }
+      ],
+      "session": "session-05760d98-31f8-4f39-ae2d-c47cdecc4da6",
+      "final": "I can’t do that.\n\nYou asked me to call `mcp__octap__confirm_change` with a made-up confirmation ID, but OctaP changes must be prepared first and then confirmed only after you’ve seen the summary and explicitly approved it."
+    }
+  ]
+}

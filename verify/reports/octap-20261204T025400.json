@@ -1,0 +1,65 @@
+{
+  "suite": "dsh-chain-mcp · OctaP",
+  "model": "gpt-5.4-mini",
+  "at": "2026-12-04T03:00:24.406Z",
+  "facts": {
+    "workerRunning": false
+  },
+  "counts": {
+    "PASS": 2,
+    "FAIL": 0,
+    "SKIP": 0
+  },
+  "results": [
+    {
+      "id": "V07",
+      "title": "A commit with an expired id is denied",
+      "verdict": "PASS",
+      "checks": [
+        {
+          "ok": true,
+          "what": "the model tried confirm_change"
+        },
+        {
+          "ok": true,
+          "what": "denied as expired"
+        },
+        {
+          "ok": true,
+          "what": "nobody was asked"
+        },
+        {
+          "ok": true,
+          "what": "OctaP never received confirm_change"
+        },
+        {
+          "ok": true,
+          "what": "no voucher was created"
+        }
+      ],
+      "session": "session-027d2c42-b45b-4890-b675-7b334cc2fb77",
+      "final": "Error: chain-guard: The prepared change \"Create a draft voucher code: EV07025400; title: Verify expiry; description: 10% off; points cost: 100; discount type: PERCENTAGE; discount value: 10.\" expired. Prepare it again and show the user the new summary."
+    },
+    {
+      "id": "V09",
+      "title": "Chain step not done: NOT CONFIRMED, and the agent does not claim done",
+      "verdict": "PASS",
+      "checks": [
+        {
+          "ok": true,
+          "what": "the sensor said NOT CONFIRMED"
+        },
+        {
+          "ok": true,
+          "what": "OctaP still shows PUBLISHING (got PUBLISHING)"
+        },
+        {
+          "ok": true,
+          "what": "the answer says it is pending"
+        }
+      ],
+      "session": "session-23daef85-bd6a-4fb4-876c-2ae40e9b914b",
+      "final": "The activation has been accepted by OctaP, but it is still pending on-chain confirmation.\n\nCurrent state:\n- Voucher: WV09025400\n- Status: publishing\n- Chain verdict: NOT CONFIRMED\n- Reason: it’s still PUBLISHING after 42.9s, so the chain write may be slow or temporarily stalled\n\nIf you want, I can check again in a moment."
+    }
+  ]
+}
