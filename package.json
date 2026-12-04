@@ -1,6 +1,6 @@
 {
   "name": "dsh-chain-mcp",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "DSH plugins that gate and verify AI-agent writes to blockchain-backed systems over MCP",
   "type": "module",
   "license": "MIT",

@@ -1,6 +1,6 @@
 {
   "name": "@dsh-chain-mcp/chain-guard",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "DSH plugin: a human approves every commit of a prepared change to a blockchain-backed MCP server; unknown and forbidden tools are denied",
   "type": "module",
   "exports": {
@@ -11,7 +11,7 @@
     "cordis.patch.yml"
   ],
   "dependencies": {
-    "@dsh-chain-mcp/policy": "0.1.0"
+    "@dsh-chain-mcp/policy": "0.2.0"
   },
   "dsh": {
     "bundle": {

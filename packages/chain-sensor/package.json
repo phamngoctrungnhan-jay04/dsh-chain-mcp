@@ -1,6 +1,6 @@
 {
   "name": "@dsh-chain-mcp/chain-sensor",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "DSH plugin: after an agent commits a change to a blockchain-backed MCP server, waits for it on-chain and tells the model what the chain says, with proof",
   "type": "module",
   "exports": {
@@ -11,7 +11,7 @@
     "cordis.patch.yml"
   ],
   "dependencies": {
-    "@dsh-chain-mcp/policy": "0.1.0"
+    "@dsh-chain-mcp/policy": "0.2.0"
   },
   "dsh": {
     "bundle": {

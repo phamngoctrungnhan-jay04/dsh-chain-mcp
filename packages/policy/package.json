@@ -1,6 +1,6 @@
 {
   "name": "@dsh-chain-mcp/policy",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Reads and validates chain-policy.yaml for the dsh-chain-mcp plugins",
   "type": "module",
   "exports": {

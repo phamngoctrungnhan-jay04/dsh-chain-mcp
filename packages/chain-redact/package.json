@@ -1,6 +1,6 @@
 {
   "name": "@dsh-chain-mcp/chain-redact",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "DSH plugin: masks personal data and secrets in an MCP server's tool results before the model sees them and before the session log records them",
   "type": "module",
   "exports": {
@@ -11,7 +11,7 @@
     "cordis.patch.yml"
   ],
   "dependencies": {
-    "@dsh-chain-mcp/policy": "0.1.0"
+    "@dsh-chain-mcp/policy": "0.2.0"
   },
   "dsh": {
     "bundle": {
