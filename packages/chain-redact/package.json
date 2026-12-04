@@ -1,0 +1,15 @@
+{
+  "name": "@dsh-chain-mcp/chain-redact",
+  "version": "0.1.0",
+  "description": "DSH plugin: masks personal data and secrets in an MCP server's tool results before the model sees them and before the session log records them",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.js"
+  },
+  "files": [
+    "src"
+  ],
+  "dependencies": {
+    "@dsh-chain-mcp/policy": "0.1.0"
+  }
+}

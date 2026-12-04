@@ -2,11 +2,13 @@
 #   DSH_CHAIN_POLICY=chain-policy.yaml npx dsh web --patch harness/cordis.yml
 # Plugin paths starting with ./ or ../ are read relative to this file.
 - insert:
-    # The pack: guard every write, confirm every on-chain change.
+    # The pack: guard every write, confirm every on-chain change, mask personal data.
     - id: chain-guard
       name: '../../../packages/chain-guard/src/index.js'
     - id: chain-sensor
       name: '../../../packages/chain-sensor/src/index.js'
+    - id: chain-redact
+      name: '../../../packages/chain-redact/src/index.js'
 
     # The OctaP MCP server, signed in with OAuth (Google), asking for write access.
     - id: mcp-server-octap

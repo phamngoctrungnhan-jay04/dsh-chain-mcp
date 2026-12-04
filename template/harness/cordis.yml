@@ -8,6 +8,8 @@
       name: '@dsh-chain-mcp/chain-guard'
     - id: chain-sensor
       name: '@dsh-chain-mcp/chain-sensor'
+    - id: chain-redact
+      name: '@dsh-chain-mcp/chain-redact'
 
     # Your MCP server. serverName must match `server:` in chain-policy.yaml.
     - id: mcp-server-myapp
