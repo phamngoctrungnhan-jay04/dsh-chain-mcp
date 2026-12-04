@@ -9,7 +9,7 @@
  * Register it as a normal listener, never with `prepend`: DSH's spill policy is the outermost
  * post-execute listener and must receive the masked content.
  */
-import { classify, loadPolicySync } from '@dsh-chain-mcp/policy'
+import { classify, loadPolicySync } from '../../policy/src/index.js'
 
 export const name = 'dsh-chain-redact'
 

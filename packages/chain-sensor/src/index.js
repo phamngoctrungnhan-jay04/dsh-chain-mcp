@@ -9,7 +9,7 @@
  * It never writes: it only calls the policy's `read` tool for the change and the chain's GraphQL.
  * Failed or denied commits are left alone.
  */
-import { classify, fillTemplate, getPath, loadPolicySync, preparedFromMessages, resultJson } from '@dsh-chain-mcp/policy'
+import { classify, fillTemplate, getPath, loadPolicySync, preparedFromMessages, resultJson } from '../../policy/src/index.js'
 
 export const name = 'dsh-chain-sensor'
 export const inject = ['tools']

@@ -1,0 +1,14 @@
+# The whole pack as one DSH bundle, for installing from the Git repository:
+#   dsh plugin --profile web add github:phamngoctrungnhan-jay04/dsh-chain-mcp
+# or paste https://github.com/phamngoctrungnhan-jay04/dsh-chain-mcp into Plugins → Add plugin.
+# The plugins read chain-policy.yaml from DSH_CHAIN_POLICY (a relative path is read from the directory
+# DSH starts in), or override a row in your profile's cordis.patch.yml:
+#   - id: chain-guard
+#     config: { policy: /absolute/path/to/chain-policy.yaml }
+- insert:
+    - id: chain-guard
+      name: './packages/chain-guard/src/index.js'
+    - id: chain-sensor
+      name: './packages/chain-sensor/src/index.js'
+    - id: chain-redact
+      name: './packages/chain-redact/src/index.js'

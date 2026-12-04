@@ -17,7 +17,7 @@
  */
 import { createHash } from 'node:crypto'
 import { basename } from 'node:path'
-import { classify, getPath, isMainnet, loadPolicySync, preparedFromMessages, resultJson } from '@dsh-chain-mcp/policy'
+import { classify, getPath, isMainnet, loadPolicySync, preparedFromMessages, resultJson } from '../../policy/src/index.js'
 
 export const name = 'dsh-chain-guard'
 export const inject = ['tools']

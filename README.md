@@ -50,6 +50,20 @@ for create + activate). The whole measurement cost under one dollar.
 on four independent sources — the DSH events, the approvals a person would have seen, the server's own
 record of tool calls, and the data itself (database row, Sui object, session log on disk).
 
+## Install
+
+**From the DSH Plugins page:** *Plugins → Add plugin*, paste
+`https://github.com/phamngoctrungnhan-jay04/dsh-chain-mcp` and install, then switch the bundle on.
+**From a terminal:**
+
+```bash
+dsh plugin --profile web add github:phamngoctrungnhan-jay04/dsh-chain-mcp   # needs pnpm 11 on PATH
+```
+
+Either way the three plugins arrive as one bundle, `dsh-chain-mcp`. They read your policy from
+`DSH_CHAIN_POLICY`, so start DSH with it set (`DSH_CHAIN_POLICY=chain-policy.yaml dsh web`); without a
+policy each plugin refuses to start and the Plugins page shows why.
+
 ## Quick start
 
 Requirements: Node `^24.22.3 || >=26.13.1`, DSH 0.2.3, an MCP server that writes in two steps

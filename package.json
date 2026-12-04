@@ -1,8 +1,23 @@
 {
   "name": "dsh-chain-mcp",
-  "private": true,
+  "version": "0.1.0",
   "description": "DSH plugins that gate and verify AI-agent writes to blockchain-backed systems over MCP",
   "type": "module",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/phamngoctrungnhan-jay04/dsh-chain-mcp.git"
+  },
+  "keywords": [
+    "dsh",
+    "deepseek-harness",
+    "dsh-plugin",
+    "mcp",
+    "blockchain",
+    "sui",
+    "agent",
+    "harness"
+  ],
   "workspaces": [
     "packages/*"
   ],
@@ -12,5 +27,21 @@
   "scripts": {
     "test": "node --test \"packages/*/test/*.test.js\""
   },
-  "license": "MIT"
+  "dependencies": {
+    "yaml": "^2.8.1"
+  },
+  "files": [
+    "cordis.patch.yml",
+    "packages/*/src",
+    "packages/*/cordis.patch.yml",
+    "packages/policy/bin",
+    "template",
+    "README.md",
+    "LICENSE"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  }
 }
