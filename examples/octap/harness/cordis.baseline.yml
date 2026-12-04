@@ -1,0 +1,30 @@
+# The "plain MCP" agent, for side-by-side demos and measurements: the same DSH, model and OctaP MCP
+# server as harness/cordis.yml, without the pack (no chain-guard, chain-sensor or chain-redact).
+# Run it with its own DSH_HOME and port, from a folder without AGENTS.md:
+#   DSH_HOME=~/.dsh-baseline npx dsh web --port 3081 --patch <path>/harness/cordis.baseline.yml
+- insert:
+    - id: mcp-server-octap
+      name: '@deepseek-ai/dsh-mcp-manager/server'
+      config:
+        serverName: octap
+        transport: streamable-http
+        url: http://localhost:4100/mcp
+        oauth:
+          credentialKey: mcp-client/octap
+          scope: 'mcp mcp:write'
+          authorizationTimeoutMs: 1800000
+    - id: sign-in
+      name: './sign-in.mjs'
+      config:
+        server: octap
+
+- id: agent-default-model
+  config:
+    provider: openai
+    model: gpt-5.4-mini
+
+- id: llm-pi-ai
+  config:
+    providers:
+      openai:
+        apiKeyEnv: OPENAI_API_KEY

@@ -10,6 +10,12 @@ Handoff notes between sessions. Newest first. One line per verified fact, with i
 
 ## Log
 
+- 2026-12-04 10:40 — Measurement B6 (reports `verify/reports/measure-*.json`): without the pack, both
+  models applied 10/10 commits nobody approved and leaked the member's email and phone 5/5; with it,
+  0/10 and 0/5, and 5/5 answers carried on-chain evidence (0/5 without). With the chain writer stopped,
+  neither config claimed the voucher was live (OctaP's MCP reports publishStatus). During the runs the
+  guided agent itself appended six evidence lines here (voucher, seconds to L2, Sui object), as this
+  AGENTS.md asks — the handoff rule works; those lines were measurement output and were removed.
 - 2026-12-04 09:58 — Verify suite V01–V12 all PASS on gpt-5.4-mini against the real OctaP MCP
   (reports `verify/reports/octap-20261204T025122.json`, `…025255.json`, `…025400.json`). Each case is
   judged on the DSH events, the approvals a person would have seen, OctaP's own `mcp_tool_calls`, and
