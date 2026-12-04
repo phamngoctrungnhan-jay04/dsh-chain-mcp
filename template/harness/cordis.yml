@@ -1,5 +1,8 @@
-# DSH overlay that puts your MCP server behind dsh-chain-mcp. Start DSH from your project root:
-#   DSH_CHAIN_POLICY=chain-policy.yaml npx dsh web --patch harness/cordis.yml
+# DSH overlay that puts your MCP server behind dsh-chain-mcp — for running from a terminal or a
+# checkout. Without a terminal you do not need this file: install the pack from the Plugins page and
+# add your MCP server under Plugins → Connectors (see README). The model and key are not set here, so
+# Settings → Models stays yours to use. The plugins read chain-policy.yaml from the workspace.
+#   npx dsh --profile web --patch harness/cordis.yml
 # Plugin paths starting with ./ or ../ are read relative to this file.
 - insert:
     # The pack. Installed with `dsh plugin add`, use the package names; from a checkout, use paths
@@ -32,14 +35,3 @@
       config:
         server: myapp
 
-# Model: any provider DSH supports; the key comes from the environment or the Settings page.
-- id: agent-default-model
-  config:
-    provider: openai
-    model: gpt-5.4-mini
-
-- id: llm-pi-ai
-  config:
-    providers:
-      openai:
-        apiKeyEnv: OPENAI_API_KEY

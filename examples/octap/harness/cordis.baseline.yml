@@ -1,7 +1,7 @@
 # The "plain MCP" agent, for side-by-side demos and measurements: the same DSH, model and OctaP MCP
 # server as harness/cordis.yml, without the pack (no chain-guard, chain-sensor or chain-redact).
 # Run it with its own DSH_HOME and port, from a folder without AGENTS.md:
-#   DSH_HOME=~/.dsh-baseline npx dsh web --port 3081 --patch <path>/harness/cordis.baseline.yml
+#   DSH_HOME=~/.dsh-baseline npx dsh --profile web --patch <path>/harness/cordis.baseline.yml --port 3081
 - insert:
     - id: mcp-server-octap
       name: '@deepseek-ai/dsh-mcp-manager/server'

@@ -1,5 +1,8 @@
-# DSH overlay for OctaP. Start DSH from examples/octap so relative paths resolve:
-#   DSH_CHAIN_POLICY=chain-policy.yaml npx dsh web --patch harness/cordis.yml
+# DSH overlay for OctaP: the pack and the OctaP MCP server. The model and its key are not set here, so
+# Settings → Models stays yours to use (add harness/model.yml as a second --patch to set them from a
+# terminal instead). The plugins read chain-policy.yaml from the conversation's workspace: open
+# examples/octap as the workspace. From a terminal:
+#   npx dsh --profile web --patch harness/cordis.yml
 # Plugin paths starting with ./ or ../ are read relative to this file.
 - insert:
     # The pack: guard every write, confirm every on-chain change, mask personal data.
@@ -27,18 +30,6 @@
       name: './sign-in.mjs'
       config:
         server: octap
-
-# Model: OpenAI, key from the environment or the DSH Settings page.
-- id: agent-default-model
-  config:
-    provider: openai
-    model: gpt-5.4-mini
-
-- id: llm-pi-ai
-  config:
-    providers:
-      openai:
-        apiKeyEnv: OPENAI_API_KEY
 
 # This example lives inside the pack repository, whose root (with .git) is three levels up, so DSH
 # would look for skills there. Point it at this folder's skills instead. In your own project, put

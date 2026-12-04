@@ -1,0 +1,13 @@
+# Optional second overlay for terminal runs and demos: picks the OpenAI model and reads the key from
+# OPENAI_API_KEY. It locks Settings → Models while it is loaded; leave it out to set both on that page.
+#   npx dsh --profile web --patch harness/cordis.yml --patch harness/model.yml
+- id: agent-default-model
+  config:
+    provider: openai
+    model: gpt-5.4-mini
+
+- id: llm-pi-ai
+  config:
+    providers:
+      openai:
+        apiKeyEnv: OPENAI_API_KEY
