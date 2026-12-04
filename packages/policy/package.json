@@ -15,5 +15,6 @@
   },
   "bin": {
     "chain-policy-check": "./bin/check.js"
-  }
+  },
+  "license": "MIT"
 }

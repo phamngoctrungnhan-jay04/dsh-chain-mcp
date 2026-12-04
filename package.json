@@ -11,5 +11,6 @@
   },
   "scripts": {
     "test": "node --test \"packages/*/test/*.test.js\""
-  }
+  },
+  "license": "MIT"
 }
