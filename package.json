@@ -32,10 +32,10 @@
   },
   "files": [
     "cordis.patch.yml",
-    "packages/*/src",
+    "packages/*/src/**",
     "packages/*/cordis.patch.yml",
-    "packages/policy/bin",
-    "template",
+    "packages/policy/bin/**",
+    "template/**",
     "README.md",
     "LICENSE"
   ],
