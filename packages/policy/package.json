@@ -7,9 +7,13 @@
     ".": "./src/index.js"
   },
   "files": [
-    "src"
+    "src",
+    "bin"
   ],
   "dependencies": {
     "yaml": "^2.8.1"
+  },
+  "bin": {
+    "chain-policy-check": "./bin/check.js"
   }
 }

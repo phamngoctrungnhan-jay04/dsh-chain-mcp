@@ -207,11 +207,12 @@ function deny(code, reason) {
 
 /**
  * @param {any} ctx - Cordis context with the `tools` service
- * @param {{ policy?: string }} config - `policy`: path to chain-policy.yaml
+ * @param {{ policy?: string }} config - `policy`: path to chain-policy.yaml (default: $DSH_CHAIN_POLICY)
  */
 export function apply(ctx, config) {
-  if (!config?.policy) throw new Error('dsh-chain-guard: set config.policy to the path of chain-policy.yaml')
-  const policy = loadPolicySync(config.policy)
+  const path = config?.policy ?? process.env.DSH_CHAIN_POLICY
+  if (!path) throw new Error('dsh-chain-guard: set config.policy (or DSH_CHAIN_POLICY) to the path of chain-policy.yaml; a relative path is read from the directory DSH starts in')
+  const policy = loadPolicySync(path)
   const guard = createGuard(policy)
   ctx.on('tools/pre-execute', (exec, next) => guard.preExecute(exec, next))
   ctx.on('tools/post-execute', (exec, result, next) => guard.postExecute(exec, result, next))
