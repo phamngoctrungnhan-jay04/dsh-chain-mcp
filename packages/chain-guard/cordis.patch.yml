@@ -1,8 +1,7 @@
-# Bundle layer added by `dsh plugin add @dsh-chain-mcp/chain-guard`. The plugin reads the policy from the
-# DSH_CHAIN_POLICY environment variable (a relative path is read from the directory DSH starts in);
-# to set it in config instead, override this row in your profile's cordis.patch.yml:
-#   - id: chain-guard
-#     config: { policy: /absolute/path/to/chain-policy.yaml }
+# Bundle layer added by `dsh plugin add` for this one plugin (the repository root installs all three).
+# The plugin reads chain-policy.yaml (or .dsh/chain-policy.yaml) from the conversation's workspace, or a
+# fixed file from config.policy / DSH_CHAIN_POLICY. To fix it in config, override this row in your
+# profile's cordis.patch.yml with  config: { policy: /absolute/path/to/chain-policy.yaml }
 - insert:
     - id: chain-guard
       name: '@dsh-chain-mcp/chain-guard'

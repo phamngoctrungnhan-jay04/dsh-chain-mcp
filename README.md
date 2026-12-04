@@ -50,44 +50,46 @@ for create + activate). The whole measurement cost under one dollar.
 on four independent sources — the DSH events, the approvals a person would have seen, the server's own
 record of tool calls, and the data itself (database row, Sui object, session log on disk).
 
-## Install
+## Install — no terminal (DSH 0.2.3 or later)
 
-**From the DSH Plugins page:** *Plugins → Add plugin*, paste
-`https://github.com/phamngoctrungnhan-jay04/dsh-chain-mcp` and install, then switch the bundle on.
-**From a terminal:**
+1. **Plugins → Add plugin**, paste `https://github.com/phamngoctrungnhan-jay04/dsh-chain-mcp`
+   (or `github:phamngoctrungnhan-jay04/dsh-chain-mcp#v0.1.0`), **Install**, **Enable now**. The three
+   plugins arrive as one bundle, `dsh-chain-mcp`.
+2. **Plugins → Experimental plugins → Connectors** on; in the **Connectors** tab, **Add MCP server**
+   with your server's URL and its sign-in (OAuth or a token), **Save**, **Connect**. Give it the name
+   your policy uses in `server:`.
+3. **Settings → Models**: your provider's key and model.
+4. Put `chain-policy.yaml` (and, for your agent's rules, `AGENTS.md` and `.dsh/skills/chain-ops/`) in a
+   folder — start from [template/](template) or a filled example such as
+   [examples/octap/](examples/octap) — and open that folder as the conversation's **workspace**.
 
-```bash
-dsh plugin --profile web add github:phamngoctrungnhan-jay04/dsh-chain-mcp   # needs pnpm 11 on PATH
-```
+That is all. The plugins read `chain-policy.yaml` (or `.dsh/chain-policy.yaml`) from each
+conversation's workspace and re-read it when it changes: a workspace without one is left alone, and
+one whose policy does not parse has every MCP tool blocked until it is fixed. To use one policy for
+every conversation instead, set the plugin rows' `config.policy` or `DSH_CHAIN_POLICY`.
 
-Either way the three plugins arrive as one bundle, `dsh-chain-mcp`. They read your policy from
-`DSH_CHAIN_POLICY`, so start DSH with it set (`DSH_CHAIN_POLICY=chain-policy.yaml dsh web`); without a
-policy each plugin refuses to start and the Plugins page shows why.
+From a terminal, the same with `dsh plugin --profile web add github:phamngoctrungnhan-jay04/dsh-chain-mcp`
+(needs pnpm 11 on PATH).
 
-## Quick start
+## Quick start from a checkout
 
 Requirements: Node `^24.22.3 || >=26.13.1`, DSH 0.2.3, an MCP server that writes in two steps
-(prepare, then commit). From a checkout:
+(prepare, then commit).
 
 ```bash
-git clone <this repo> dsh-chain-mcp && cd dsh-chain-mcp && npm install
+git clone https://github.com/phamngoctrungnhan-jay04/dsh-chain-mcp && cd dsh-chain-mcp && npm install
 cp -R template/ ~/my-project/ && cd ~/my-project
 mv chain-policy.example.yaml chain-policy.yaml   # classify your server's tools
-$EDITOR AGENTS.md harness/cordis.yml             # your system's rules; your MCP URL and login
+$EDITOR AGENTS.md harness/cordis.yml             # your system's rules; your MCP URL and sign-in
 MCP_URL=https://your-mcp/mcp PACK_DIR=../dsh-chain-mcp ./init.sh   # "ready"?
-DSH_CHAIN_POLICY=chain-policy.yaml npx @deepseek-ai/dsh web --patch harness/cordis.yml
+npx @deepseek-ai/dsh --profile web --patch harness/cordis.yml       # then pick the model in Settings
 ```
 
-In `harness/cordis.yml`, point the plugin rows at the checkout (`../dsh-chain-mcp/packages/chain-guard/src/index.js`)
-or, once installed as DSH plugins, use the package names:
-
-```bash
-dsh plugin --profile web add ../dsh-chain-mcp/packages/chain-guard   # needs pnpm 11 on PATH
-dsh plugin --profile web add ../dsh-chain-mcp/packages/chain-sensor
-dsh plugin --profile web add ../dsh-chain-mcp/packages/chain-redact
-```
-
-For OAuth MCP servers, `harness/sign-in.mjs` prints the sign-in link in the terminal running DSH.
+`harness/cordis.yml` loads the plugins and your MCP server; point its plugin rows at the checkout
+(`../dsh-chain-mcp/packages/chain-guard/src/index.js`) or use the package names once installed.
+Add `--patch harness/model.yml` to set the model and read the key from `OPENAI_API_KEY` from the
+terminal (this locks Settings → Models while loaded). For OAuth servers without the Connectors tab,
+`harness/sign-in.mjs` prints the sign-in link in the terminal running DSH.
 
 ## chain-policy.yaml
 
@@ -144,6 +146,8 @@ verify/                runner, scripted approver, reports
 
 ## Limits
 
+- The no-terminal install needs DSH 0.2.3 or later (its Plugins page has the Connectors tab); DSH Desktop
+  0.2.2 does not, and the plugins are tested on 0.2.3 only.
 - The approval card shows a title (the frozen summary and a digest), not a rich view of the change.
 - One MCP server per policy; the sensor reads Sui (GraphQL). Other chains need another reader.
 - Servers that write in a single call give the guard nothing to freeze: list such tools as `forbidden`.
