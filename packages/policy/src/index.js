@@ -5,8 +5,9 @@
  * commit), and says how to confirm a commit on-chain. Every tool of that server that the policy does
  * not list is treated as unknown and denied.
  */
-import { readFileSync } from 'node:fs'
+import { readFileSync, statSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
+import { join } from 'node:path'
 import { parse as parseYaml } from 'yaml'
 
 /** @typedef {'read' | 'prepare' | 'commit' | 'forbidden'} ToolClass */
@@ -275,6 +276,94 @@ function parseArguments(raw) {
     return JSON.parse(raw || '{}')
   } catch {
     return raw
+  }
+}
+
+/** File names looked up in a workspace, in order. */
+export const WORKSPACE_POLICY_FILES = ['chain-policy.yaml', '.dsh/chain-policy.yaml']
+
+/**
+ * @typedef {{ policy: Policy, key: string } | { error: string, key: string } | { none: true, key: string }} Resolution
+ */
+
+/**
+ * Where each plugin gets its policy. A fixed path (plugin config or DSH_CHAIN_POLICY) applies to every
+ * conversation. Without one, the policy is the `chain-policy.yaml` of the conversation's workspace
+ * (`agent.session.header.cwd`), so a person only drops the file next to AGENTS.md — no terminal, no
+ * configuration. Files are re-read when they change.
+ * @param {{ path?: string, files?: string[] }} [options]
+ */
+export function createPolicyResolver(options = {}) {
+  /** @type {Map<string, { mtimeMs: number, value: Resolution }>} */
+  const cache = new Map()
+  const files = options.files ?? WORKSPACE_POLICY_FILES
+
+  /** @param {string} file @returns {Resolution | undefined} undefined when the file does not exist */
+  function read(file) {
+    let mtimeMs
+    try {
+      mtimeMs = statSync(file).mtimeMs
+    } catch {
+      return undefined
+    }
+    const cached = cache.get(file)
+    if (cached && cached.mtimeMs === mtimeMs) return cached.value
+    /** @type {Resolution} */
+    let value
+    try {
+      value = { policy: loadPolicySync(file), key: file }
+    } catch (error) {
+      value = { error: error instanceof Error ? error.message : String(error), key: file }
+    }
+    cache.set(file, { mtimeMs, value })
+    return value
+  }
+
+  /**
+   * @param {any} [agent]
+   * @returns {Resolution}
+   */
+  function resolve(agent) {
+    if (options.path) return read(options.path) ?? { error: `policy file not found: ${options.path}`, key: options.path }
+    const cwd = agent?.session?.header?.cwd
+    if (typeof cwd !== 'string' || !cwd) return { none: true, key: '' }
+    for (const name of files) {
+      const found = read(join(cwd, name))
+      if (found) return found
+    }
+    return { none: true, key: cwd }
+  }
+
+  return { resolve, fixed: Boolean(options.path) }
+}
+
+/**
+ * One plugin engine per policy, created on demand and replaced when the policy file changes.
+ * @template E
+ * @param {(policy: Policy) => E} create
+ * @param {{ path?: string, files?: string[] }} [options]
+ */
+export function scopedEngines(create, options = {}) {
+  const resolver = createPolicyResolver(options)
+  /** @type {Map<string, { policy: Policy, engine: E }>} */
+  const engines = new Map()
+  return {
+    resolver,
+    /**
+     * @param {any} [agent]
+     * @returns {{ engine: E, policy: Policy } | { error: string } | undefined} undefined: no policy for this conversation
+     */
+    forAgent(agent) {
+      const resolved = resolver.resolve(agent)
+      if ('error' in resolved) return { error: resolved.error }
+      if ('none' in resolved) return undefined
+      let entry = engines.get(resolved.key)
+      if (!entry || entry.policy !== resolved.policy) {
+        entry = { policy: resolved.policy, engine: create(resolved.policy) }
+        engines.set(resolved.key, entry)
+      }
+      return entry
+    },
   }
 }
 

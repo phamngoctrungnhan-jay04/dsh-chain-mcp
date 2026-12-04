@@ -173,3 +173,55 @@ tools:
     assert.deepEqual(await open.preExecute(call('build_transfer'), allow), { kind: 'allow' })
   })
 })
+
+describe('chain-guard apply (workspace policy)', async () => {
+  const { mkdtempSync, writeFileSync, readFileSync } = await import('node:fs')
+  const { tmpdir } = await import('node:os')
+  const { join } = await import('node:path')
+  const { apply } = await import('../src/index.js')
+  const octapText = readFileSync(fileURLToPath(new URL('../../../examples/octap/chain-policy.yaml', import.meta.url)), 'utf8')
+  const fakeCtx = () => {
+    const handlers = {}
+    const guards = []
+    return { handlers, guards, on: (event, fn) => (handlers[event] = fn), tools: { guard: (fn) => guards.push(fn) } }
+  }
+  const agentIn = (files) => {
+    const dir = mkdtempSync(join(tmpdir(), 'guard-ws-'))
+    for (const [name, text] of Object.entries(files)) writeFileSync(join(dir, name), text)
+    return { session: { header: { cwd: dir } } }
+  }
+  const saved = process.env.DSH_CHAIN_POLICY
+  delete process.env.DSH_CHAIN_POLICY
+
+  it('applies the workspace policy without any configuration', async () => {
+    const ctx = fakeCtx()
+    apply(ctx, {})
+    const agent = agentIn({ 'chain-policy.yaml': octapText })
+    const decision = await ctx.handlers['tools/pre-execute']({ name: 'mcp__octap__revoke_api_key', arguments: {}, agent }, allow)
+    assert.equal(decision.info.code, 'CHAIN_GUARD_FORBIDDEN_TOOL')
+    assert.equal(ctx.guards[0]({ name: 'mcp__octap__revoke_api_key', arguments: {}, agent }).info.code, 'CHAIN_GUARD_FORBIDDEN_TOOL')
+  })
+
+  it('leaves a workspace without a policy alone', async () => {
+    const ctx = fakeCtx()
+    apply(ctx, {})
+    const agent = agentIn({})
+    assert.deepEqual(await ctx.handlers['tools/pre-execute']({ name: 'mcp__octap__revoke_api_key', arguments: {}, agent }, allow), { kind: 'allow' })
+    assert.equal(ctx.guards[0]({ name: 'mcp__octap__revoke_api_key', arguments: {}, agent }), undefined)
+  })
+
+  it('blocks every MCP tool, and only MCP tools, when the policy file is invalid', async () => {
+    const ctx = fakeCtx()
+    apply(ctx, {})
+    const agent = agentIn({ 'chain-policy.yaml': 'server: [' })
+    const decision = await ctx.handlers['tools/pre-execute']({ name: 'mcp__anything__list', arguments: {}, agent }, allow)
+    assert.equal(decision.info.code, 'CHAIN_GUARD_INVALID_POLICY')
+    assert.match(decision.reason, /invalid, so MCP tools are blocked/)
+    assert.deepEqual(await ctx.handlers['tools/pre-execute']({ name: 'bash', arguments: {}, agent }, allow), { kind: 'allow' })
+  })
+
+  it('restores DSH_CHAIN_POLICY', () => {
+    if (saved !== undefined) process.env.DSH_CHAIN_POLICY = saved
+    assert.ok(true)
+  })
+})

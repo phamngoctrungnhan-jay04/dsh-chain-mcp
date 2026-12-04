@@ -9,7 +9,7 @@
  * It never writes: it only calls the policy's `read` tool for the change and the chain's GraphQL.
  * Failed or denied commits are left alone.
  */
-import { classify, fillTemplate, getPath, loadPolicySync, preparedFromMessages, resultJson } from '../../policy/src/index.js'
+import { classify, fillTemplate, getPath, preparedFromMessages, resultJson, scopedEngines } from '../../policy/src/index.js'
 
 export const name = 'dsh-chain-sensor'
 export const inject = ['tools']
@@ -242,21 +242,30 @@ function defaultSleep(ms, signal) {
 }
 
 /**
- * @param {any} ctx - Cordis context with the `tools` service
- * @param {{ policy?: string }} config - `policy`: path to chain-policy.yaml (default: $DSH_CHAIN_POLICY)
+ * The policy comes from `config.policy` or DSH_CHAIN_POLICY when one is set (one policy for every
+ * conversation); otherwise from the `chain-policy.yaml` (or `.dsh/chain-policy.yaml`) of each
+ * conversation's workspace, so a person only puts the file next to AGENTS.md. A workspace without one
+ * is left alone.
+ * @param {any} ctx - Cordis context
+ * @param {{ policy?: string }} [config]
  */
 export function apply(ctx, config) {
-  const path = config?.policy ?? process.env.DSH_CHAIN_POLICY
-  if (!path) throw new Error('dsh-chain-sensor: set config.policy (or DSH_CHAIN_POLICY) to the path of chain-policy.yaml; a relative path is read from the directory DSH starts in')
-  const policy = loadPolicySync(path)
   let sequence = 0
-  /** @type {CallTool} */
-  const callTool = async ({ agent, tool, args, signal }) => {
-    const call = { type: 'tool-call', id: `chain-sensor-${Date.now()}-${++sequence}`, name: `mcp__${policy.server}__${tool}`, arguments: JSON.stringify(args) }
-    // No `log`: the sensor's own reads stay out of the session; only its verdict is recorded.
-    const batch = await ctx.tools.execute({ calls: [call], signal: signal ?? AbortSignal.timeout(30_000), agent })
-    return batch.results[0]?.result ?? { isError: true, content: [] }
-  }
-  const sensor = createSensor(policy, { callTool })
-  ctx.on('tools/post-execute', (exec, result, next) => sensor.postExecute(exec, result, next))
+  const scope = scopedEngines(
+    (policy) => {
+      /** @type {CallTool} */
+      const callTool = async ({ agent, tool, args, signal }) => {
+        const call = { type: 'tool-call', id: `chain-sensor-${Date.now()}-${++sequence}`, name: `mcp__${policy.server}__${tool}`, arguments: JSON.stringify(args) }
+        // No `log`: the sensor's own reads stay out of the session; only its verdict is recorded.
+        const batch = await ctx.tools.execute({ calls: [call], signal: signal ?? AbortSignal.timeout(30_000), agent })
+        return batch.results[0]?.result ?? { isError: true, content: [] }
+      }
+      return createSensor(policy, { callTool })
+    },
+    { path: config?.policy ?? process.env.DSH_CHAIN_POLICY },
+  )
+  ctx.on('tools/post-execute', (exec, result, next) => {
+    const scoped = scope.forAgent(exec.agent)
+    return scoped && 'engine' in scoped ? scoped.engine.postExecute(exec, result, next) : next()
+  })
 }

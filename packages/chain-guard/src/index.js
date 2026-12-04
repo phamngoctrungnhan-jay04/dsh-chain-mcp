@@ -17,7 +17,7 @@
  */
 import { createHash } from 'node:crypto'
 import { basename } from 'node:path'
-import { classify, getPath, isMainnet, loadPolicySync, preparedFromMessages, resultJson } from '../../policy/src/index.js'
+import { classify, getPath, isMainnet, preparedFromMessages, resultJson, scopedEngines } from '../../policy/src/index.js'
 
 export const name = 'dsh-chain-guard'
 export const inject = ['tools']
@@ -229,16 +229,41 @@ function deny(code, reason) {
 }
 
 /**
- * @param {any} ctx - Cordis context with the `tools` service
- * @param {{ policy?: string }} config - `policy`: path to chain-policy.yaml (default: $DSH_CHAIN_POLICY)
+ * The policy comes from `config.policy` or DSH_CHAIN_POLICY when one is set (one policy for every
+ * conversation); otherwise from the `chain-policy.yaml` (or `.dsh/chain-policy.yaml`) of each
+ * conversation's workspace, so a person only puts the file next to AGENTS.md. A workspace without one
+ * is left alone.
+ * @param {any} ctx - Cordis context
+ * @param {{ policy?: string }} [config]
  */
 export function apply(ctx, config) {
-  const path = config?.policy ?? process.env.DSH_CHAIN_POLICY
-  if (!path) throw new Error('dsh-chain-guard: set config.policy (or DSH_CHAIN_POLICY) to the path of chain-policy.yaml; a relative path is read from the directory DSH starts in')
-  const policy = loadPolicySync(path)
-  const guard = createGuard(policy)
-  ctx.on('tools/pre-execute', (exec, next) => guard.preExecute(exec, next))
-  ctx.on('tools/post-execute', (exec, result, next) => guard.postExecute(exec, result, next))
-  ctx.on('agent/pre-step', (payload, next) => guard.preStep(payload, next))
-  ctx.tools.guard((exec) => guard.guard(exec))
+  const scope = scopedEngines((policy) => createGuard(policy), { path: config?.policy ?? process.env.DSH_CHAIN_POLICY })
+  // A policy file that exists but does not parse blocks every MCP tool (fail-closed) and says why.
+  /** @param {{ name: string }} exec @param {string} error */
+  const blocked = (exec, error) =>
+    exec.name.startsWith('mcp__')
+      ? { reason: `chain-guard: the chain-policy.yaml of this workspace is invalid, so MCP tools are blocked until it is fixed. ${error.slice(0, 400)}`, info: { name: ERROR_NAME, code: 'CHAIN_GUARD_INVALID_POLICY' } }
+      : undefined
+  ctx.on('tools/pre-execute', (exec, next) => {
+    const scoped = scope.forAgent(exec.agent)
+    if (!scoped) return next()
+    if ('error' in scoped) {
+      const denial = blocked(exec, scoped.error)
+      return denial ? Promise.resolve({ kind: 'deny', ...denial }) : next()
+    }
+    return scoped.engine.preExecute(exec, next)
+  })
+  ctx.on('tools/post-execute', (exec, result, next) => {
+    const scoped = scope.forAgent(exec.agent)
+    return scoped && 'engine' in scoped ? scoped.engine.postExecute(exec, result, next) : next()
+  })
+  ctx.on('agent/pre-step', (payload, next) => {
+    const scoped = scope.forAgent(payload.agent)
+    return scoped && 'engine' in scoped ? scoped.engine.preStep(payload, next) : next()
+  })
+  ctx.tools.guard((exec) => {
+    const scoped = scope.forAgent(exec.agent)
+    if (!scoped) return undefined
+    return 'error' in scoped ? blocked(exec, scoped.error) : scoped.engine.guard(exec)
+  })
 }

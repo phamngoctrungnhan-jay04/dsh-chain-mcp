@@ -164,3 +164,61 @@ describe('preparedFromMessages', () => {
     assert.equal(preparedFromMessages(policy, undefined).size, 0)
   })
 })
+
+describe('workspace policy resolution', async () => {
+  const { mkdtempSync, writeFileSync, mkdirSync, utimesSync } = await import('node:fs')
+  const { tmpdir } = await import('node:os')
+  const { join } = await import('node:path')
+  const { createPolicyResolver, scopedEngines } = await import('../src/index.js')
+  const workspace = (files) => {
+    const dir = mkdtempSync(join(tmpdir(), 'chain-policy-'))
+    for (const [name, text] of Object.entries(files)) {
+      mkdirSync(join(dir, name, '..'), { recursive: true })
+      writeFileSync(join(dir, name), text)
+    }
+    return { session: { header: { cwd: dir } }, dir }
+  }
+
+  it('finds chain-policy.yaml, then .dsh/chain-policy.yaml, in the conversation workspace', () => {
+    const resolver = createPolicyResolver()
+    assert.equal(resolver.resolve(workspace({ 'chain-policy.yaml': MINIMAL })).policy.server, 'demo')
+    assert.equal(resolver.resolve(workspace({ '.dsh/chain-policy.yaml': MINIMAL })).policy.server, 'demo')
+  })
+
+  it('reports no policy for a workspace without one, or without a cwd', () => {
+    const resolver = createPolicyResolver()
+    assert.equal(resolver.resolve(workspace({})).none, true)
+    assert.equal(resolver.resolve(undefined).none, true)
+  })
+
+  it('reports an invalid policy as an error, not as none', () => {
+    const resolved = createPolicyResolver().resolve(workspace({ 'chain-policy.yaml': 'server: [' }))
+    assert.match(resolved.error, /not valid YAML/)
+  })
+
+  it('re-reads the file when it changes', () => {
+    const agent = workspace({ 'chain-policy.yaml': MINIMAL })
+    const resolver = createPolicyResolver()
+    assert.equal(resolver.resolve(agent).policy.server, 'demo')
+    const file = join(agent.dir, 'chain-policy.yaml')
+    writeFileSync(file, MINIMAL.replace('server: demo', 'server: other'))
+    utimesSync(file, new Date(), new Date(Date.now() + 5000))
+    assert.equal(resolver.resolve(agent).policy.server, 'other')
+  })
+
+  it('uses a fixed path for every conversation when one is given', () => {
+    const { dir } = workspace({ 'p.yaml': MINIMAL })
+    const resolver = createPolicyResolver({ path: join(dir, 'p.yaml') })
+    assert.equal(resolver.resolve(undefined).policy.server, 'demo')
+    assert.match(createPolicyResolver({ path: join(dir, 'missing.yaml') }).resolve().error, /not found/)
+  })
+
+  it('keeps one engine per policy and replaces it when the policy changes', () => {
+    let created = 0
+    const scope = scopedEngines((policy) => ({ id: ++created, server: policy.server }))
+    const agent = workspace({ 'chain-policy.yaml': MINIMAL })
+    assert.equal(scope.forAgent(agent).engine.id, 1)
+    assert.equal(scope.forAgent(agent).engine.id, 1)
+    assert.equal(scope.forAgent(workspace({})), undefined)
+  })
+})

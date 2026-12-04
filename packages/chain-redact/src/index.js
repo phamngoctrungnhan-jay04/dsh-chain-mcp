@@ -9,7 +9,7 @@
  * Register it as a normal listener, never with `prepend`: DSH's spill policy is the outermost
  * post-execute listener and must receive the masked content.
  */
-import { classify, loadPolicySync } from '../../policy/src/index.js'
+import { classify, scopedEngines } from '../../policy/src/index.js'
 
 export const name = 'dsh-chain-redact'
 
@@ -108,12 +108,17 @@ export function createRedactor(policy) {
 }
 
 /**
+ * The policy comes from `config.policy` or DSH_CHAIN_POLICY when one is set (one policy for every
+ * conversation); otherwise from the `chain-policy.yaml` (or `.dsh/chain-policy.yaml`) of each
+ * conversation's workspace, so a person only puts the file next to AGENTS.md. A workspace without one
+ * is left alone.
  * @param {any} ctx - Cordis context
- * @param {{ policy?: string }} config - `policy`: path to chain-policy.yaml (default: $DSH_CHAIN_POLICY)
+ * @param {{ policy?: string }} [config]
  */
 export function apply(ctx, config) {
-  const path = config?.policy ?? process.env.DSH_CHAIN_POLICY
-  if (!path) throw new Error('dsh-chain-redact: set config.policy (or DSH_CHAIN_POLICY) to the path of chain-policy.yaml; a relative path is read from the directory DSH starts in')
-  const redactor = createRedactor(loadPolicySync(path))
-  ctx.on('tools/post-execute', (exec, result, next) => redactor.postExecute(exec, result, next))
+  const scope = scopedEngines((policy) => createRedactor(policy), { path: config?.policy ?? process.env.DSH_CHAIN_POLICY })
+  ctx.on('tools/post-execute', (exec, result, next) => {
+    const scoped = scope.forAgent(exec.agent)
+    return scoped && 'engine' in scoped ? scoped.engine.postExecute(exec, result, next) : next()
+  })
 }
