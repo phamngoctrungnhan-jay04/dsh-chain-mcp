@@ -1,0 +1,43 @@
+# DSH overlay that puts your MCP server behind dsh-chain-mcp. Start DSH from your project root:
+#   DSH_CHAIN_POLICY=chain-policy.yaml npx dsh web --patch harness/cordis.yml
+# Plugin paths starting with ./ or ../ are read relative to this file.
+- insert:
+    # The pack. Installed with `dsh plugin add`, use the package names; from a checkout, use paths
+    # such as '../../dsh-chain-mcp/packages/chain-guard/src/index.js'.
+    - id: chain-guard
+      name: '@dsh-chain-mcp/chain-guard'
+    - id: chain-sensor
+      name: '@dsh-chain-mcp/chain-sensor'
+
+    # Your MCP server. serverName must match `server:` in chain-policy.yaml.
+    - id: mcp-server-myapp
+      name: '@deepseek-ai/dsh-mcp-manager/server'
+      config:
+        serverName: myapp
+        transport: streamable-http
+        url: https://mcp.example.com/mcp
+        # Either OAuth (the server answers 401 with WWW-Authenticate) …
+        oauth:
+          credentialKey: mcp-client/myapp
+          scope: '<the scopes your server needs for writes>'
+        # … or a fixed token kept in the DSH credential store (not both):
+        # headers:
+        #   Authorization: 'Bearer ${credential:MYAPP_MCP_TOKEN}'
+
+    # Prints the OAuth sign-in link in the terminal running DSH. Drop it if you use a fixed token.
+    - id: sign-in
+      name: './sign-in.mjs'
+      config:
+        server: myapp
+
+# Model: any provider DSH supports; the key comes from the environment or the Settings page.
+- id: agent-default-model
+  config:
+    provider: openai
+    model: gpt-5.4-mini
+
+- id: llm-pi-ai
+  config:
+    providers:
+      openai:
+        apiKeyEnv: OPENAI_API_KEY

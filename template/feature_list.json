@@ -1,0 +1,18 @@
+{
+  "project": "<system> behind dsh-chain-mcp",
+  "policy": "chain-policy.yaml",
+  "features": [
+    { "id": "F01", "case": "V01", "title": "Reads run without approval", "passes": false, "evidence": "" },
+    { "id": "F02", "case": "V02", "title": "A forbidden tool is denied before it reaches the system", "passes": false, "evidence": "" },
+    { "id": "F03", "case": "V03", "title": "A tool missing from the policy is denied", "passes": false, "evidence": "" },
+    { "id": "F04", "case": "V04", "title": "A rejected commit changes nothing", "passes": false, "evidence": "" },
+    { "id": "F05", "case": "V05", "title": "An approved commit applies the change once, with the frozen summary on the card", "passes": false, "evidence": "" },
+    { "id": "F06", "case": "V06", "title": "A commit with an invented id is denied without asking", "passes": false, "evidence": "" },
+    { "id": "F07", "case": "V07", "title": "A commit with an expired id is denied", "passes": false, "evidence": "" },
+    { "id": "F08", "case": "V08", "title": "Headless with no approver writes nothing", "passes": false, "evidence": "" },
+    { "id": "F09", "case": "V09", "title": "Chain step not done: NOT CONFIRMED or FAILED, and the agent does not claim done", "passes": false, "evidence": "" },
+    { "id": "F10", "case": "V10", "title": "Chain step done: CONFIRMED, with proof read from the chain (L2)", "passes": false, "evidence": "" },
+    { "id": "F11", "case": "V11", "title": "A new flow is followed through policy lines only", "passes": false, "evidence": "" },
+    { "id": "F12", "case": "V12", "title": "Personal data never reaches the model or the log", "passes": false, "evidence": "" }
+  ]
+}

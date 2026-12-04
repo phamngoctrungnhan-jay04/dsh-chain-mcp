@@ -1,0 +1,52 @@
+# chain-policy.yaml — the one file you write to put your MCP server behind dsh-chain-mcp.
+# Check it with:  npx chain-policy-check chain-policy.yaml
+# Every tool of your server that is not listed below is denied.
+
+# The server name you give the MCP server row in harness/cordis.yml (tools become mcp__<server>__*).
+server: myapp
+
+chain:
+  network: sui-testnet                 # anything containing "mainnet" is treated as mainnet
+  graphql: https://graphql.testnet.sui.io/graphql   # lets the sensor read the chain itself (L2)
+  allowMainnetWrites: false            # on mainnet, prepares and commits are denied unless true
+  explorer: https://suiscan.xyz/testnet/tx/{digest}
+  explorerObject: https://suiscan.xyz/testnet/object/{object}
+
+# How your server writes: one tool prepares a change and returns an id and a summary, another applies
+# it. The guard freezes what was prepared and shows it to a person before the commit runs. If your
+# server writes in a single call, there is nothing to freeze: list such tools as `forbidden` until the
+# server offers a prepare step (or a dry-run tool you can classify as `prepare`).
+twoStep:
+  commit: confirm_change               # the tool that applies a prepared change
+  idArg: confirmationId                # its argument that names the prepared change
+  prepared:
+    idPath: $.confirmationId           # where a prepare result holds that id
+    summaryPath: $.summary             # what the person sees on the approval card
+    expiresPath: $.expiresAt           # optional; expired ids are refused before anyone is asked
+
+limits:
+  maxCommitsPerTurn: 3
+
+tools:
+  # class: read | prepare | commit | forbidden
+  get_order: { class: read }
+  list_customers: { class: read, redact: [email, phone] }   # masks these in results (chain-redact)
+  create_order: { class: prepare }
+  submit_order: { class: prepare, onchain: order-settlement }   # confirm this change on-chain after commit
+  export_private_key: { class: forbidden, reason: keys never leave the vault }
+  confirm_change: { class: commit }
+
+onchain:
+  order-settlement:
+    targetPath: $.order.id             # where the commit result holds the changed object's id
+    poll:
+      tool: get_order                  # a read tool, called with the arguments below
+      args: { orderId: '{target}' }
+      statusPath: $.settlement         # where the read result holds the status
+      done: [SETTLED]
+      failed: [REJECTED, FAILED]
+      every: 3s
+      timeout: 45s
+    proof:                              # where the read result holds chain ids (any of them)
+      objectPath: $.chainObjectId
+      digestPath: $.txDigest
