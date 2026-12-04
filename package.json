@@ -1,0 +1,15 @@
+{
+  "name": "dsh-chain-mcp",
+  "private": true,
+  "description": "DSH plugins that gate and verify AI-agent writes to blockchain-backed systems over MCP",
+  "type": "module",
+  "workspaces": [
+    "packages/*"
+  ],
+  "engines": {
+    "node": "^24.22.3 || >=26.13.1"
+  },
+  "scripts": {
+    "test": "node --test \"packages/*/test/*.test.js\""
+  }
+}
