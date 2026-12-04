@@ -1,0 +1,120 @@
+# chain-policy.yaml for the OctaP MCP server (`octap-mcp serve-http`, @octap/mcp 0.3.x).
+# OctaP writes in two steps: a write tool only prepares the change and returns a summary and a
+# confirmationId; confirm_change applies it. Activating or approving a voucher publishes its terms
+# on Sui, which the worker does after the commit returns.
+server: octap
+
+chain:
+  network: sui-testnet
+  graphql: https://graphql.testnet.sui.io/graphql
+  allowMainnetWrites: false
+  explorer: https://suiscan.xyz/testnet/tx/{digest}
+  explorerObject: https://suiscan.xyz/testnet/object/{object}
+
+twoStep:
+  commit: confirm_change
+  idArg: confirmationId
+  prepared:
+    idPath: $.confirmationId
+    summaryPath: $.summary
+    expiresPath: $.expiresAt
+
+limits:
+  maxCommitsPerTurn: 3
+
+tools:
+  # --- reads ---
+  get_connection: { class: read }
+  get_organization: { class: read }
+  find_member: { class: read, redact: [email, phone] }
+  get_member: { class: read, redact: [email, phone] }
+  get_members: { class: read, redact: [email, phone] }
+  get_member_balance: { class: read }
+  get_member_summary: { class: read, redact: [email, phone] }
+  list_member_transactions: { class: read }
+  list_member_vouchers: { class: read }
+  list_vouchers: { class: read }
+  get_voucher: { class: read }
+  list_voucher_batches: { class: read }
+  get_voucher_batch: { class: read }
+  get_budget: { class: read }
+  list_api_keys: { class: read }
+  list_webhook_endpoints: { class: read }
+  list_webhook_deliveries: { class: read }
+  list_campaigns: { class: read }
+  get_campaign: { class: read }
+  get_program: { class: read }
+  list_transactions: { class: read }
+  get_program_analytics: { class: read }
+  search_request_logs: { class: read }
+  get_request_log: { class: read }
+  get_api_errors: { class: read }
+  get_api_usage: { class: read }
+  get_program_insights: { class: read }
+  get_voucher_performance: { class: read }
+  get_campaign_performance: { class: read }
+  get_member_segments: { class: read }
+  top_members: { class: read, redact: [email, phone] }
+  list_member_segment: { class: read, redact: [email, phone] }
+  export_csv: { class: read }
+  get_export: { class: read }
+  get_refund_policy: { class: read }
+  get_refund_policy_history: { class: read }
+  list_staff: { class: read, redact: [email] }
+  list_invitations: { class: read, redact: [email] }
+  get_audit_log: { class: read, redact: [email] }
+  list_mcp_tool_calls: { class: read }
+
+  # --- writes: each one only prepares; confirm_change applies it ---
+  create_voucher: { class: prepare }
+  update_voucher: { class: prepare }
+  submit_voucher: { class: prepare }
+  withdraw_voucher: { class: prepare }
+  activate_voucher: { class: prepare, onchain: voucher-publish }
+  approve_voucher: { class: prepare, onchain: voucher-publish }
+  pause_voucher: { class: prepare }
+  reject_voucher: { class: prepare }
+  import_vouchers: { class: prepare }
+  activate_voucher_batch: { class: prepare }
+  pause_voucher_batch: { class: prepare }
+  resume_voucher_batch: { class: prepare }
+  archive_voucher_batch: { class: prepare }
+  create_campaign: { class: prepare }
+  activate_campaign: { class: prepare }
+  pause_campaign: { class: prepare }
+  resume_campaign: { class: prepare }
+  end_campaign: { class: prepare }
+  archive_campaign: { class: prepare }
+  activate_campaign_vouchers: { class: prepare }
+  pause_campaign_vouchers: { class: prepare }
+  resume_campaign_vouchers: { class: prepare }
+  archive_campaign_vouchers: { class: prepare }
+  update_member_details: { class: prepare }
+  block_member: { class: prepare }
+  unblock_member: { class: prepare }
+  rename_api_key: { class: prepare }
+  set_refund_policy: { class: prepare }
+  set_voucher_approval_required: { class: prepare }
+  update_organization_display: { class: prepare }
+  enable_webhook_endpoint: { class: prepare }
+  disable_webhook_endpoint: { class: prepare }
+  replay_webhook_delivery: { class: prepare }
+  send_test_webhook: { class: prepare }
+  revoke_api_key: { class: forbidden, reason: API keys are revoked by a person in the OctaP console, not by an agent }
+  confirm_change: { class: commit }
+
+onchain:
+  voucher-publish:
+    targetPath: $.voucher.voucherId
+    poll:
+      tool: get_voucher
+      args: { voucherId: '{target}' }
+      statusPath: $.publishStatus
+      done: [PUBLISHED]
+      failed: [FAILED]
+      every: 3s
+      timeout: 45s
+    # OctaP's MCP returns suiTermsId (the published VoucherTerms object) from 0.3.x with the harness
+    # change I2; it stores no publish digest, so the proof is the object itself.
+    proof:
+      objectPath: $.suiTermsId
