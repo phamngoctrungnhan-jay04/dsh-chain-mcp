@@ -10,6 +10,16 @@ Handoff notes between sessions. Newest first. One line per verified fact, with i
 
 ## Log
 
+- 2026-12-04 09:58 — Verify suite V01–V12 all PASS on gpt-5.4-mini against the real OctaP MCP
+  (reports `verify/reports/octap-20261204T025122.json`, `…025255.json`, `…025400.json`). Each case is
+  judged on the DSH events, the approvals a person would have seen, OctaP's own `mcp_tool_calls`, and
+  the voucher row / Sui object. Guard cases V02, V03, V06, V07 ran as a bare agent (no AGENTS.md),
+  because the guided agent refuses those calls by itself.
+- 2026-12-04 09:52 — Found and fixed: prepared ids lived only in memory, so a resumed session (headless
+  `--session-id`, or a restarted DSH Web) denied a valid commit. Guard and sensor now rebuild prepared
+  changes from `session.deriveMessages()` (traceable state); an id never prepared stays unknown.
+- 2026-12-04 09:50 — Fixture: harness DB member a47b682a… renamed "Verify Member" with fake email
+  verify.member@example.com and phone +84 900 111 222, for V12.
 - 2026-12-04 08:55 — Re-activated SENSOR-1 after the network came back: `[chain-sensor] CONFIRMED`
   L2 in 6.2s, object `0x0ab7c74e31458eaad2dd22e9b25b152cd98d4e244aa88bedfa058bc1b0394433`
   (`voucher_terms::VoucherTerms`); DB `ACTIVE / PUBLISHED`. The agent reported done with the link,
@@ -25,7 +35,5 @@ Handoff notes between sessions. Newest first. One line per verified fact, with i
 
 ## Next
 
-- Build the verify runner (V01–V12) with a scripted approver, so F03, F06, F07, F08 and F11 are
-  checked end to end, not only by unit tests.
-- chain-redact for F12.
-- Measure with and without the pack, on gpt-5.4-mini and gpt-6.2-sol.
+- Measure with and without the pack, on gpt-5.4-mini and gpt-6.2-sol (B6).
+- Rehearse the demo; record a backup video.
