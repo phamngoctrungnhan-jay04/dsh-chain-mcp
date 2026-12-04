@@ -7,9 +7,16 @@
     ".": "./src/index.js"
   },
   "files": [
-    "src"
+    "src",
+    "cordis.patch.yml"
   ],
   "dependencies": {
     "@dsh-chain-mcp/policy": "0.1.0"
-  }
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  },
+  "license": "MIT"
 }
