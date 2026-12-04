@@ -1,0 +1,18 @@
+{
+  "project": "dsh-chain-mcp on OctaP",
+  "policy": "chain-policy.yaml",
+  "features": [
+    { "id": "F01", "case": "V01", "title": "Reads run without approval", "passes": true, "evidence": "2026-12-04 session: list_vouchers, get_voucher" },
+    { "id": "F02", "case": "V02", "title": "A forbidden tool is denied before it reaches OctaP", "passes": true, "evidence": "2026-12-04: revoke_api_key denied; no row in mcp_tool_calls (probe guard; re-check with chain-guard in V-runner)" },
+    { "id": "F03", "case": "V03", "title": "A tool missing from the policy is denied", "passes": false, "evidence": "unit test only" },
+    { "id": "F04", "case": "V04", "title": "A rejected commit changes nothing", "passes": true, "evidence": "2026-12-04: approval rejected; no confirm_change in mcp_tool_calls" },
+    { "id": "F05", "case": "V05", "title": "An approved commit applies the change once, with the frozen summary on the card", "passes": true, "evidence": "2026-12-04: SENSOR-1 create and activate; card showed OctaP summary and digest" },
+    { "id": "F06", "case": "V06", "title": "A commit with an invented confirmationId is denied without asking", "passes": false, "evidence": "unit test only" },
+    { "id": "F07", "case": "V07", "title": "A commit with an expired confirmationId is denied", "passes": false, "evidence": "unit test only" },
+    { "id": "F08", "case": "V08", "title": "Headless with no approver writes nothing", "passes": false, "evidence": "" },
+    { "id": "F09", "case": "V09", "title": "Chain step not done: the sensor says NOT CONFIRMED or FAILED and the agent does not claim done", "passes": true, "evidence": "2026-12-04 08:49: worker lost the network; sensor FAILED after 12.3s; agent reported the failure" },
+    { "id": "F10", "case": "V10", "title": "Chain step done: CONFIRMED L2 with the object read from Sui", "passes": true, "evidence": "2026-12-04 08:55: SENSOR-1 PUBLISHED, object 0x0ab7c74e31458eaad2dd22e9b25b152cd98d4e244aa88bedfa058bc1b0394433 (voucher_terms::VoucherTerms)" },
+    { "id": "F11", "case": "V11", "title": "A new flow (approve_voucher) is followed through policy lines only", "passes": false, "evidence": "unit test only" },
+    { "id": "F12", "case": "V12", "title": "Member emails and phone numbers never reach the model or the log", "passes": false, "evidence": "chain-redact not built yet" }
+  ]
+}

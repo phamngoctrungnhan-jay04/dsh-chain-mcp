@@ -1,0 +1,47 @@
+# DSH overlay for OctaP. Start DSH from examples/octap so relative paths resolve:
+#   DSH_CHAIN_POLICY=chain-policy.yaml npx dsh web --patch harness/cordis.yml
+# Plugin paths starting with ./ or ../ are read relative to this file.
+- insert:
+    # The pack: guard every write, confirm every on-chain change.
+    - id: chain-guard
+      name: '../../../packages/chain-guard/src/index.js'
+    - id: chain-sensor
+      name: '../../../packages/chain-sensor/src/index.js'
+
+    # The OctaP MCP server, signed in with OAuth (Google), asking for write access.
+    - id: mcp-server-octap
+      name: '@deepseek-ai/dsh-mcp-manager/server'
+      config:
+        serverName: octap # must match `server:` in chain-policy.yaml
+        transport: streamable-http
+        url: http://localhost:4100/mcp
+        oauth:
+          credentialKey: mcp-client/octap
+          scope: 'mcp mcp:write'
+          authorizationTimeoutMs: 1800000
+
+    # Prints the OctaP sign-in link in this terminal whenever the server needs one.
+    - id: sign-in
+      name: './sign-in.mjs'
+      config:
+        server: octap
+
+# Model: OpenAI, key from the environment or the DSH Settings page.
+- id: agent-default-model
+  config:
+    provider: openai
+    model: gpt-5.4-mini
+
+- id: llm-pi-ai
+  config:
+    providers:
+      openai:
+        apiKeyEnv: OPENAI_API_KEY
+
+# This example lives inside the pack repository, whose root (with .git) is three levels up, so DSH
+# would look for skills there. Point it at this folder's skills instead. In your own project, put
+# .dsh/skills at the repository root and drop this row.
+- id: skill-filesystem
+  config:
+    customSkillDirs:
+      - .dsh/skills
