@@ -169,6 +169,17 @@ describe('chain-sensor on the OctaP policy', () => {
     assert.equal(reads.length, 0)
   })
 
+  it('after a restart, finds the preparing tool in the conversation DSH rebuilt', async () => {
+    const { sensor } = harness({ statuses: ['PUBLISHED'] })
+    const history = [
+      { role: 'assistant', content: [{ type: 'tool-call', id: 't1', name: 'mcp__octap__activate_voucher', arguments: '{"voucherId":"v1"}' }] },
+      { role: 'tool', source: { kind: 'tool', callId: 't1' }, content: [{ type: 'text', text: '{"confirmationId":"r1","summary":"Activate"}' }] },
+    ]
+    const resumed = { session: { deriveMessages: () => history } }
+    const decision = await sensor.postExecute({ name: 'mcp__octap__confirm_change', arguments: { confirmationId: 'r1' }, agent: resumed }, mcp({ voucher: { voucherId: 'v1' } }), accept)
+    assert.match(decision.content.at(-1).text, /^\[chain-sensor\] CONFIRMED .* activate_voucher v1/)
+  })
+
   it('keeps content an inner listener already set, and only appends', async () => {
     const { sensor } = harness({ statuses: ['PUBLISHED'] })
     await sensor.postExecute(call('activate_voucher', {}), mcp({ confirmationId: 'c1', summary: 's' }), accept)

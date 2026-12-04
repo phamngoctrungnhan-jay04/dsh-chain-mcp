@@ -124,6 +124,25 @@ describe('chain-guard on the OctaP policy', () => {
     assert.equal((await guard.preExecute(call('confirm_change', { confirmationId: 'd' }), allow)).kind, 'ask')
   })
 
+  it('after a restart, restores prepared changes from the conversation DSH rebuilt', async () => {
+    const restarted = createGuard(OCTAP, { now: () => clock })
+    const history = [
+      { role: 'assistant', content: [{ type: 'tool-call', id: 't1', name: 'mcp__octap__activate_voucher', arguments: '{"voucherId":"v1"}' }] },
+      { role: 'tool', source: { kind: 'tool', callId: 't1' }, content: [{ type: 'text', text: JSON.stringify({ confirmationId: 'r1', summary: 'Activate voucher "R"', expiresAt: new Date(clock + 300_000).toISOString() }) }] },
+      { role: 'assistant', content: [{ type: 'tool-call', id: 't2', name: 'mcp__octap__create_voucher', arguments: '{}' }] },
+      { role: 'tool', source: { kind: 'tool', callId: 't2' }, content: [{ type: 'text', text: JSON.stringify({ confirmationId: 'r2', summary: 'Create' }) }] },
+      { role: 'assistant', content: [{ type: 'tool-call', id: 't3', name: 'mcp__octap__confirm_change', arguments: '{"confirmationId":"r2"}' }] },
+      { role: 'tool', source: { kind: 'tool', callId: 't3' }, content: [{ type: 'text', text: '{"done":true}' }] },
+    ]
+    const resumed = { session: { deriveMessages: () => history } }
+    const commit = (id) => ({ name: 'mcp__octap__confirm_change', arguments: { confirmationId: id }, agent: resumed })
+    const decision = await restarted.preExecute(commit('r1'), allow)
+    assert.equal(decision.kind, 'ask')
+    assert.match(decision.displayReason.en, /Activate voucher "R" — prepared by activate_voucher/)
+    assert.equal((await restarted.preExecute(commit('r2'), allow)).info.code, 'CHAIN_GUARD_ALREADY_COMMITTED')
+    assert.equal((await restarted.preExecute(commit('never-prepared'), allow)).info.code, 'CHAIN_GUARD_UNKNOWN_ID')
+  })
+
   it('post-execute never changes the decision', async () => {
     const decision = { kind: 'accept', content: [{ type: 'text', text: 'x' }] }
     assert.equal(await guard.postExecute(call('create_voucher'), mcpResult({ confirmationId: 'z', summary: 's' }), async () => decision), decision)

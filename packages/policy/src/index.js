@@ -208,6 +208,77 @@ export function resultJson(result) {
 }
 
 /**
+ * @typedef {object} PreparedChange
+ * @property {string} tool - raw name of the prepare tool
+ * @property {unknown} args
+ * @property {string} summary
+ * @property {number | undefined} expiresAt - epoch ms
+ * @property {boolean} committed - a later commit of this id succeeded
+ */
+
+/**
+ * Rebuild the prepared changes of a conversation from the messages the model saw (DSH's
+ * `session.deriveMessages()`), which the session log reconstructs on resume. Plugins that keep
+ * prepared ids in memory use it after a restart, so a resumed session does not lose them. Only
+ * successful prepare results count; a successful commit marks its id committed.
+ * @param {Policy} policy
+ * @param {ReadonlyArray<any> | undefined} messages
+ * @returns {Map<string, PreparedChange>}
+ */
+export function preparedFromMessages(policy, messages) {
+  /** @type {Map<string, PreparedChange>} */
+  const prepared = new Map()
+  const twoStep = policy.twoStep
+  if (!twoStep || !Array.isArray(messages)) return prepared
+  /** @type {Map<string, { raw: string, rule: ToolRule, args: unknown }>} */
+  const calls = new Map()
+  for (const message of messages) {
+    if (message?.role === 'assistant' && Array.isArray(message.content)) {
+      for (const block of message.content) {
+        if (block?.type !== 'tool-call' || typeof block.name !== 'string') continue
+        const seen = classify(policy, block.name)
+        if (seen.managed && seen.rule) calls.set(block.id, { raw: seen.raw, rule: seen.rule, args: parseArguments(block.arguments) })
+      }
+      continue
+    }
+    if (message?.role !== 'tool') continue
+    const call = calls.get(message.source?.callId ?? message.toolCallId)
+    const blocks = Array.isArray(message.content) ? message.content : []
+    if (!call || message.isError === true || /^Error:/.test(blocks[0]?.text ?? '')) continue
+    if (call.rule.class === 'prepare') {
+      const json = resultJson({ content: blocks })
+      const id = getPath(json, twoStep.prepared.idPath)
+      if (typeof id !== 'string' || !id) continue
+      const summary = getPath(json, twoStep.prepared.summaryPath)
+      const expires = twoStep.prepared.expiresPath ? getPath(json, twoStep.prepared.expiresPath) : undefined
+      const expiresAt = typeof expires === 'string' || typeof expires === 'number' ? new Date(expires).getTime() : undefined
+      prepared.set(id, {
+        tool: call.raw,
+        args: call.args,
+        summary: typeof summary === 'string' && summary ? summary : `${call.raw} ${JSON.stringify(call.args)}`,
+        expiresAt: Number.isFinite(expiresAt) ? expiresAt : undefined,
+        committed: false,
+      })
+    } else if (call.rule.class === 'commit') {
+      const id = /** @type {Record<string, unknown> | null} */ (call.args && typeof call.args === 'object' ? call.args : null)?.[twoStep.idArg]
+      const entry = typeof id === 'string' ? prepared.get(id) : undefined
+      if (entry) entry.committed = true
+    }
+  }
+  return prepared
+}
+
+/** @param {unknown} raw */
+function parseArguments(raw) {
+  if (typeof raw !== 'string') return raw ?? {}
+  try {
+    return JSON.parse(raw || '{}')
+  } catch {
+    return raw
+  }
+}
+
+/**
  * Synchronous variant of `loadPolicy`, for plugin `apply` functions.
  * @param {string} path
  * @returns {Policy}

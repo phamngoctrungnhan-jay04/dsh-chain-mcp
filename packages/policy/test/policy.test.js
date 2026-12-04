@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { fileURLToPath } from 'node:url'
 import { describe, it } from 'node:test'
-import { PolicyError, classify, fillTemplate, getPath, isMainnet, loadPolicy, parseDuration, parsePolicy } from '../src/index.js'
+import { PolicyError, classify, fillTemplate, getPath, isMainnet, loadPolicy, parseDuration, parsePolicy, preparedFromMessages } from '../src/index.js'
 
 const OCTAP = fileURLToPath(new URL('../../../examples/octap/chain-policy.yaml', import.meta.url))
 
@@ -128,5 +128,39 @@ describe('helpers', () => {
     assert.equal(parseDuration(250), 250)
     assert.equal(parseDuration('soon'), undefined)
     assert.equal(parseDuration(-1), undefined)
+  })
+})
+
+describe('preparedFromMessages', () => {
+  const policy = parsePolicy(MINIMAL)
+  const call = (id, name, args) => ({ role: 'assistant', content: [{ type: 'tool-call', id, name, arguments: JSON.stringify(args) }] })
+  const result = (callId, json, extra = {}) => ({ role: 'tool', source: { kind: 'tool', callId }, content: [{ type: 'text', text: JSON.stringify(json) }, { type: 'text', text: '[chain-sensor] …' }], ...extra })
+
+  it('rebuilds prepared changes and marks committed ones', () => {
+    const messages = [
+      call('t1', 'mcp__demo__change_thing', { thing: 'a' }),
+      result('t1', { id: 'p1', summary: 'Change thing a', expiresAt: '2026-12-04T05:00:00Z' }),
+      call('t2', 'mcp__demo__change_thing', { thing: 'b' }),
+      result('t2', { id: 'p2', summary: 'Change thing b' }),
+      call('t3', 'mcp__demo__apply', { id: 'p1' }),
+      result('t3', { done: true }),
+    ]
+    const prepared = preparedFromMessages(policy, messages)
+    assert.deepEqual([...prepared.keys()], ['p1', 'p2'])
+    assert.deepEqual(prepared.get('p1'), { tool: 'change_thing', args: { thing: 'a' }, summary: 'Change thing a', expiresAt: undefined, committed: true }) // MINIMAL declares no expiresPath
+    assert.equal(prepared.get('p2').committed, false)
+  })
+
+  it('ignores failed results, other servers and missing histories', () => {
+    const messages = [
+      call('t1', 'mcp__demo__change_thing', {}),
+      result('t1', { id: 'p1', summary: 's' }, { isError: true }),
+      call('t2', 'mcp__other__change_thing', {}),
+      result('t2', { id: 'p2', summary: 's' }),
+      call('t3', 'mcp__demo__change_thing', {}),
+      { role: 'tool', source: { callId: 't3' }, content: [{ type: 'text', text: 'Error: denied' }] },
+    ]
+    assert.equal(preparedFromMessages(policy, messages).size, 0)
+    assert.equal(preparedFromMessages(policy, undefined).size, 0)
   })
 })

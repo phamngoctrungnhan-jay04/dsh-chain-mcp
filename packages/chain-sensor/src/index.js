@@ -9,7 +9,7 @@
  * It never writes: it only calls the policy's `read` tool for the change and the chain's GraphQL.
  * Failed or denied commits are left alone.
  */
-import { classify, fillTemplate, getPath, loadPolicySync, resultJson } from '@dsh-chain-mcp/policy'
+import { classify, fillTemplate, getPath, loadPolicySync, preparedFromMessages, resultJson } from '@dsh-chain-mcp/policy'
 
 export const name = 'dsh-chain-sensor'
 export const inject = ['tools']
@@ -78,7 +78,12 @@ export function createSensor(policy, deps) {
 
     const args = /** @type {Record<string, unknown>} */ (exec.arguments ?? {})
     const id = args[policy.twoStep.idArg]
-    const preparer = typeof id === 'string' ? idsOf(exec.agent).get(id) : undefined
+    // After a restart the in-memory map is empty; the conversation DSH rebuilt from the log still has the prepare.
+    const agent = /** @type {any} */ (exec.agent)
+    const preparer =
+      typeof id === 'string'
+        ? (idsOf(exec.agent).get(id) ?? preparedFromMessages(policy, agent?.session?.deriveMessages?.()).get(id)?.tool)
+        : undefined
     const specName = preparer ? policy.tools[preparer]?.onchain : undefined
     if (!preparer || !specName) return decision
     const spec = policy.onchain[specName]

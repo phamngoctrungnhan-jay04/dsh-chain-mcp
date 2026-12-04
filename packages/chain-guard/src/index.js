@@ -16,7 +16,8 @@
  * repeats them so a bad call is refused before a person is asked about it.
  */
 import { createHash } from 'node:crypto'
-import { classify, getPath, isMainnet, loadPolicySync, resultJson } from '@dsh-chain-mcp/policy'
+import { basename } from 'node:path'
+import { classify, getPath, isMainnet, loadPolicySync, preparedFromMessages, resultJson } from '@dsh-chain-mcp/policy'
 
 export const name = 'dsh-chain-guard'
 export const inject = ['tools']
@@ -46,6 +47,8 @@ const ERROR_NAME = 'ChainGuardError'
  */
 export function createGuard(policy, options = {}) {
   const now = options.now ?? (() => Date.now())
+  // Model-facing messages name the policy file, not where it lives on this machine.
+  const policyName = basename(policy.source)
   /** @type {WeakMap<object, AgentState>} */
   const states = new WeakMap()
   /** @type {AgentState} */
@@ -72,20 +75,20 @@ export function createGuard(policy, options = {}) {
     if (!seen.managed) return undefined
     const { raw, rule } = seen
     if (!rule) {
-      return deny('UNKNOWN_TOOL', `${raw} is not listed in ${policy.source}, so this harness does not run it. Use a listed tool, or ask the user to add this one to the policy.`)
+      return deny('UNKNOWN_TOOL', `${raw} is not listed in ${policyName}, so this harness does not run it. Use a listed tool, or ask the user to add this one to the policy.`)
     }
     if (rule.class === 'forbidden') {
-      return deny('FORBIDDEN_TOOL', `${raw} is forbidden by ${policy.source}${rule.reason ? `: ${rule.reason}` : '.'} Tell the user; do not try another way to do it.`)
+      return deny('FORBIDDEN_TOOL', `${raw} is forbidden by ${policyName}${rule.reason ? `: ${rule.reason}` : '.'} Tell the user; do not try another way to do it.`)
     }
     if ((rule.class === 'prepare' || rule.class === 'commit') && isMainnet(policy) && !policy.chain.allowMainnetWrites) {
-      return deny('MAINNET_WRITE', `${policy.chain.network} is a mainnet network and ${policy.source} does not allow writes there.`)
+      return deny('MAINNET_WRITE', `${policy.chain.network} is a mainnet network and ${policyName} does not allow writes there.`)
     }
     if (rule.class !== 'commit' || !policy.twoStep) return undefined
 
     const state = stateOf(exec.agent)
     const id = commitId(exec)
     if (!id) return deny('MISSING_ID', `${raw} needs the ${policy.twoStep.idArg} that a prepare tool returned.`)
-    const prepared = state.prepared.get(id)
+    const prepared = state.prepared.get(id) ?? restore(exec.agent, state).get(id)
     if (!prepared) {
       return deny('UNKNOWN_ID', `No prepare step in this session returned ${policy.twoStep.idArg} "${id}". Prepare the change again and show the user its summary before committing.`)
     }
@@ -96,9 +99,24 @@ export function createGuard(policy, options = {}) {
       return deny('EXPIRED_ID', `The prepared change "${prepared.summary}" expired. Prepare it again and show the user the new summary.`)
     }
     if (state.commits >= policy.limits.maxCommitsPerTurn) {
-      return deny('TOO_MANY_COMMITS', `This turn already committed ${state.commits} change(s), the most ${policy.source} allows. Stop and let the user review before more changes.`)
+      return deny('TOO_MANY_COMMITS', `This turn already committed ${state.commits} change(s), the most ${policyName} allows. Stop and let the user review before more changes.`)
     }
     return undefined
+  }
+
+  /**
+   * After a restart the in-memory record is empty, but DSH rebuilds the conversation from the session
+   * log. Re-freeze the prepared changes from the messages the model saw; ids already known keep
+   * their record. An id that was never prepared in this conversation stays unknown.
+   * @param {any} agent @param {AgentState} state
+   * @returns {Map<string, Prepared>}
+   */
+  function restore(agent, state) {
+    const messages = typeof agent?.session?.deriveMessages === 'function' ? agent.session.deriveMessages() : undefined
+    for (const [id, change] of preparedFromMessages(policy, messages)) {
+      if (!state.prepared.has(id)) state.prepared.set(id, { ...change, digest: digestOf(change.tool, change.args, change.summary) })
+    }
+    return state.prepared
   }
 
   /** @param {Exec} exec */
@@ -176,7 +194,7 @@ export function createGuard(policy, options = {}) {
       args: exec.arguments,
       summary: text,
       expiresAt: Number.isFinite(expiresAt) ? expiresAt : undefined,
-      digest: createHash('sha256').update(JSON.stringify([seen.raw, exec.arguments, text])).digest('hex'),
+      digest: digestOf(seen.raw, exec.arguments, text),
       committed: false,
     })
     return decision
@@ -198,6 +216,11 @@ export function createGuard(policy, options = {}) {
   }
 
   return { preExecute, guard, postExecute, preStep, refusal }
+}
+
+/** The digest shown on the approval card: what was prepared, by which tool, with which arguments. */
+function digestOf(tool, args, summary) {
+  return createHash('sha256').update(JSON.stringify([tool, args, summary])).digest('hex')
 }
 
 /** @param {string} code @param {string} reason @returns {{ reason: string, info: ToolErrorInfo }} */
